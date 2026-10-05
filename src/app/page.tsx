@@ -1,69 +1,72 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/session";
 
-export default function Home() {
+const ERRORS: Record<string, string> = {
+  access_denied: "You cancelled the Strava authorization.",
+  bad_state: "Login session expired or was tampered with — please try again.",
+  missing_code: "Strava didn't return an authorization code — please try again.",
+  scope: "Criterium Lab needs permission to read your activities. Please tick “View data about your activities” on Strava's consent screen.",
+  token_exchange: "Couldn't complete login with Strava. If this app is still in Strava's single-player mode, only its owner can connect.",
+  session_expired: "Your Strava connection expired or was revoked. Connect again to continue.",
+};
+
+const FEATURES = [
+  ["Gradient analysis", "Time, speed, power and VAM in each grade band, plus automatic climb detection."],
+  ["Power without a meter", "Physics-based virtual power (gravity, rolling, aero, kinetic) tuned to your mass and CdA."],
+  ["FTP & load", "NP, IF, TSS, power curve and a 20-min FTP signal on every ride."],
+  ["Pacing", "Distance splits, Pw:HR decoupling and climb pacing variability."],
+];
+
+export default async function Home({ searchParams }: PageProps<"/">) {
+  const session = await getSession();
+  if (session) redirect("/dashboard");
+  const sp = await searchParams;
+  const error = typeof sp.error === "string" ? ERRORS[sp.error] ?? "Something went wrong." : null;
+  const disconnected = sp.disconnected === "1";
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
+    <>
+      <header className="topbar">
+        <div className="container">
+          <span className="brand">
+            <span className="brand-dot" /> Criterium Lab
+          </span>
+        </div>
+      </header>
+      <main className="hero">
+        <div className="container">
+          {error && <div className="callout error" style={{ marginBottom: 24 }}>{error}</div>}
+          {disconnected && (
+            <div className="callout ok" style={{ marginBottom: 24 }}>
+              Disconnected. Criterium Lab no longer has access to your Strava data.
+            </div>
+          )}
           <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
+            Race-grade analytics
+            <br />
+            for every climb and crit.
           </h1>
           <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
+            Connect Strava to see gradient, power, FTP and pacing analysis of your rides — no power
+            meter required.
           </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          <div style={{ marginTop: 28 }}>
+            {/* Strava brand guidelines: swap this for the official “Connect with Strava” button asset in /public. */}
+            <Link href="/api/auth/login" className="btn btn-strava" prefetch={false}>
+              Connect with Strava
+            </Link>
+          </div>
+          <div className="feature-list">
+            {FEATURES.map(([t, d]) => (
+              <div key={t} className="panel">
+                <h3>{t}</h3>
+                <p className="sub" style={{ fontSize: "0.88rem" }}>{d}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </main>
-    </div>
+    </>
   );
 }
