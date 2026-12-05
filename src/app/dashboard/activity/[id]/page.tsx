@@ -5,7 +5,7 @@ import { getActivity, getAthlete, getStreams, getZones } from "@/lib/strava";
 import { getPrefs, resolveModel } from "@/lib/prefs";
 import { analyzeActivity } from "@/lib/analytics/analyze";
 import { fmt, fmtDate, fmtDuration, fmtCurveLabel } from "@/lib/format";
-import { Kpi, Panel, StravaErrorPanel, ZoneBars } from "@/components/ui";
+import { Kpi, PageIntro, Panel, StravaErrorPanel, ZoneBars } from "@/components/ui";
 import { GradeBandChart, PowerCurveChart, RideProfileChart, SplitsChart } from "@/components/charts";
 
 export default async function ActivityPage({ params }: PageProps<"/dashboard/activity/[id]">) {
@@ -30,18 +30,26 @@ export default async function ActivityPage({ params }: PageProps<"/dashboard/act
   const a = analyzeActivity(streams, model, zones);
 
   const header = (
-    <div className="page-head">
-      <div>
-        <div className="sub">
-          <Link href="/dashboard">← Rides</Link> · {fmtDate(activity.start_date_local)}
-          {activity.device_name ? ` · ${activity.device_name}` : ""}
-        </div>
-        <h1 style={{ marginTop: 4 }}>{activity.name}</h1>
+    <>
+      <div className="sub" style={{ marginBottom: 6 }}>
+        <Link href="/dashboard/rides">← Rides</Link> · {fmtDate(activity.start_date_local)}
+        {activity.device_name ? ` · ${activity.device_name}` : ""}
       </div>
-      <a className="view-strava" href={`https://www.strava.com/activities/${activity.id}`} target="_blank" rel="noreferrer">
-        View on Strava
-      </a>
-    </div>
+      <PageIntro
+        title={activity.name}
+        what="A second-by-second breakdown of this ride: effort and training load, how you rode each gradient, every climb, your pacing, and time in each intensity zone."
+        how={[
+          "Top tiles summarise the ride. Hover the profile charts to line up altitude, gradient, power and heart rate at any point.",
+          "Gradient analysis groups every second by steepness; the climbs table auto-detects sustained climbs and scores how evenly you paced them.",
+          "Without a power meter, power is modelled from physics — trust it most on steady solo climbs.",
+        ]}
+        terms={["modelledPower", "np", "vi", "if", "tss", "hrTss", "wkg", "powerCurve", "gradeBand", "vam", "pacingCv", "decoupling", "zones"]}
+      >
+        <a className="view-strava" href={`https://www.strava.com/activities/${activity.id}`} target="_blank" rel="noreferrer">
+          View on Strava
+        </a>
+      </PageIntro>
+    </>
   );
 
   if (!a) {

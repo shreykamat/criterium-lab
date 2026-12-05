@@ -2,18 +2,18 @@
 
 Gradient, power, FTP and pacing analytics for Strava rides — built for riders without a power meter.
 
-Any athlete signs in with Strava and gets:
+Any athlete signs in with Strava and gets these pages (every page opens with a plain-language "How to read this page" panel that defines its metrics):
 
-- **Rides overview** — 28-day load, 12-week volume chart, ride list.
-- **Per-ride analysis**
-  - **Virtual power** (when there is no power meter) from a physics model: gravity + rolling + aero + kinetic, using your mass, CdA, Crr, air density and drivetrain efficiency.
-  - **Load**: NP, VI, IF, TSS, hrTSS, kJ.
-  - **Power curve** 5 s → 1 h with W/kg, and a 20-min × 0.95 FTP signal.
-  - **Gradient analysis**: time, speed, power, HR and VAM per grade band.
-  - **Climb detection** (merges undulating ghats into one climb) with VAM, W/kg and a pacing-variability score.
-  - **Pacing**: distance splits, Pw:HR decoupling, half-to-half power change.
-  - **Time in zones**: Coggan power zones and your Strava HR zones.
-- **Rider model** settings page (weight, FTP, CdA, …) stored in a cookie. Strava weight/FTP are used when you haven't set your own.
+| Tab | What it does |
+|---|---|
+| **Overview** | 28-day load, 12-week volume, recent rides |
+| **Rides** | Every ride since 1 Jan last year; sort, filter (outdoor / indoor / races), search |
+| **Ride detail** | Virtual power (physics model when there's no power meter), NP / IF / TSS, power curve, gradient bands, climb detection with pacing score, splits, Pw:HR decoupling, time in zones |
+| **Stats** | Pick a range (30 d … all, or custom) and a metric; totals plus per-ride mean, median, σ and IQR by week / month / year |
+| **Predictor** | Speed & finishing time from target HR or power, distance and climbing. Recency-weighted regression on your own rides with ±1σ / ±2σ prediction bands, R², RMSE, predicted-vs-actual |
+| **Routes** | Pick a saved Strava route → physics simulation at a chosen power (presets from FTP), climb splits, checkpoints, sensitivity range, and a cross-check against your history models |
+| **Heat** | Temperature / feels-like vs HR, speed and efficiency; heat effect adjusted for speed and terrain, with 95% CI. Uses device temperature or Open-Meteo hourly reanalysis |
+| **Rider model** | Weight, FTP, CdA, Crr, etc. (cookie); Strava weight/FTP used when not set |
 
 ## Stack
 
@@ -68,6 +68,12 @@ Secrets never go in the repo — `.env*` is git-ignored (except `.env.example`).
 
 ## Strava compliance notes
 
+- **Caching:** Strava's API Policy (effective 1 June 2026, §6.2) caps cached Strava data at **7 days** and §5.5 forbids persistent storage. This app keeps no database; Strava responses live in Next's data cache for 10 min – 24 h, tagged per athlete and purged on disconnect.
+- **Analytics wording:** Policy §5.4 restricts using Strava data "for the purposes of analytics, analyses". It doesn't explicitly carve out showing an athlete their own analysis. Before opening the app to other athletes, confirm with developers@strava.com (Agreement §2.2 invites this).
+- **Developer subscription:** since June 2026, Standard-tier apps require the developer to hold an active Strava subscription.
+- **Scopes:** `read_all` (private saved routes), `activity:read_all`, `profile:read_all`. Users who connected before routes were added must reconnect once to see private routes.
+- **Weather:** Open-Meteo (free tier is non-commercial; attribution CC BY 4.0 shown on the Heat page).
+
 - Shows "Powered by Strava" and "View on Strava" links, as the brand guidelines require. Before going public, replace the text "Connect with Strava" button with the official button asset from Strava's brand guidelines page.
 - The app name must not include "Strava".
 - **Disconnect** (Rider model page) calls `POST /oauth/revoke` and purges this athlete's cached data.
@@ -79,10 +85,7 @@ Virtual power assumes still air and no drafting, so it is most trustworthy on st
 
 ## Roadmap ideas
 
-- Postgres (Neon/Vercel) for ride history: FTP trend, CTL/ATL/TSB, season power curve.
-- Strava webhooks to pre-compute on upload and to handle deauthorization server-side.
-- Segment-effort comparison (e.g. every Amboli / Insuli attempt side by side).
-- Virtual-elevation (Chung) CdA/Crr calibration from a ride.
+Phase 2 (planned): a 7-day rolling stream cache (Upstash Redis, auto-expiring) synced in the background within rate limits, enabling power trends by year, VO₂max estimates, rider profile (racing vs endurance pages), CP/W′ model, fitness/fatigue/form, segment attempt comparison and data-quality flags.
 
 ## License
 

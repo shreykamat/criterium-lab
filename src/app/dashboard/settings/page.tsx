@@ -2,7 +2,7 @@ import { getSession } from "@/lib/session";
 import { getAthlete, type StravaAthlete } from "@/lib/strava";
 import { PREF_LIMITS, getPrefs, resolveModel } from "@/lib/prefs";
 import type { RiderModel } from "@/lib/analytics/types";
-import { Panel } from "@/components/ui";
+import { PageIntro, Panel } from "@/components/ui";
 import { resetPrefs, savePrefs } from "./actions";
 
 export default async function SettingsPage({ searchParams }: PageProps<"/dashboard/settings">) {
@@ -20,12 +20,16 @@ export default async function SettingsPage({ searchParams }: PageProps<"/dashboa
 
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>Rider model</h1>
-          <div className="sub">Drives virtual power, W/kg, zones and training load. Leave a field blank to use Strava&apos;s value or the default.</div>
-        </div>
-      </div>
+      <PageIntro
+        title="Rider model"
+        what="Your weight, equipment and aerodynamics. These numbers drive modelled power, W/kg, zones, training load and every prediction in the app."
+        how={[
+          "Leave a field blank to use Strava's value (weight, FTP) or a sensible default. Placeholders show the value currently in use and where it comes from.",
+          "Tune CdA and Crr by comparing a route prediction with a solo ride you know well: if predictions are too fast, raise CdA a little.",
+          "Disconnecting revokes Criterium Lab's access on Strava and clears cached data.",
+        ]}
+        terms={["ftp", "wkg", "modelledPower", "physicsSim"]}
+      />
 
       {saved && <div className="callout ok" style={{ marginBottom: 16 }}>Saved.</div>}
 

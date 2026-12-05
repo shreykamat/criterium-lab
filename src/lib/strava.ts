@@ -6,8 +6,14 @@ const BASE = process.env.STRAVA_BASE_URL ?? "https://www.strava.com";
 const OAUTH_BASE = `${BASE}/oauth`;
 const API_BASE = `${BASE}/api/v3`;
 
-/** Own activities incl. "Only me" rides; HR zones need profile:read_all. */
-export const STRAVA_SCOPES = "read,activity:read_all,profile:read_all";
+/**
+ * read_all: private saved routes (route predictor) · activity:read_all: own "Only me" rides ·
+ * profile:read_all: HR zones.
+ */
+export const STRAVA_SCOPES = "read_all,activity:read_all,profile:read_all";
+
+/** True when the granted scope string includes `scope`. */
+export const hasScope = (granted: string, scope: string) => granted.split(/[ ,]/).includes(scope);
 
 // ---------------------------------------------------------------- OAuth
 
@@ -194,6 +200,14 @@ export interface SummaryActivity {
   suffer_score?: number | null;
   trainer: boolean;
   private: boolean;
+  /** Ride workout types: 10 default, 11 race, 12 workout */
+  workout_type?: number | null;
+  /** Device-recorded mean temperature, °C (absent for phone recordings) */
+  average_temp?: number;
+  start_latlng?: [number, number] | [] | null;
+  elev_high?: number;
+  elev_low?: number;
+  average_cadence?: number;
 }
 
 export interface DetailedActivity extends SummaryActivity {
@@ -261,6 +275,75 @@ export const listActivities = (s: Session, opts: { after?: number; page?: number
   if (opts.after) q.set("after", String(opts.after));
   return api<SummaryActivity[]>(s, `/athlete/activities?${q}`, { revalidate: 600 });
 };
+
+/** Start of the analysis window: 1 January of the previous calendar year (UTC). */
+export function historyStart(now = new Date()): Date {
+  return new Date(Date.UTC(now.getUTCFullYear() - 1, 0, 1));
+}
+
+/**
+ * All activities since 1 Jan last year (≈ 23 months max). 200 per page → typically 2–3 calls.
+ * Cached for 1 hour — well inside Strava's 7-day cache limit (API Policy §6.2).
+ */
+export async function getRideHistory(s: Session, now = new Date()): Promise<SummaryActivity[]> {
+  const after = Math.floor(historyStart(now).getTime() / 1000);
+  const out: SummaryActivity[] = [];
+  for (let page = 1; page <= 10; page++) {
+    const q = new URLSearchParams({ per_page: "200", page: String(page), after: String(after) });
+    const batch = await api<SummaryActivity[]>(s, `/athlete/activities?${q}`, { revalidate: 3600 });
+    out.push(...batch);
+    if (batch.length < 200) break;
+  }
+  return out.filter(isRide).sort((a, b) => a.start_date.localeCompare(b.start_date));
+}
+
+// ---------------------------------------------------------------- Routes
+
+export interface StravaRoute {
+  id: number;
+  /** Route ids can exceed 2^53 — always use id_str. */
+  id_str: string;
+  name: string;
+  description: string | null;
+  distance: number;
+  elevation_gain: number;
+  estimated_moving_time?: number;
+  /** 1 ride, 2 run */
+  type: number;
+  private: boolean;
+  starred: boolean;
+  timestamp?: number;
+  created_at?: string;
+}
+
+export const listRoutes = (s: Session) =>
+  api<StravaRoute[]>(s, `/athletes/${s.athleteId}/routes?per_page=100`, { revalidate: 600 });
+
+export const getRoute = (s: Session, idStr: string) =>
+  api<StravaRoute>(s, `/routes/${idStr}`, { revalidate: 3600 });
+
+export interface RouteStreams {
+  distance: number[];
+  altitude: number[];
+  latlng?: [number, number][];
+}
+
+export async function getRouteStreams(s: Session, idStr: string): Promise<RouteStreams> {
+  const raw = await api<{ type: string; data: unknown[] }[] | Record<string, { data: unknown[] }>>(
+    s,
+    `/routes/${idStr}/streams`,
+    { revalidate: 3600 },
+  );
+  const entries: [string, unknown[]][] = Array.isArray(raw)
+    ? raw.map((x) => [x.type, x.data])
+    : Object.entries(raw).map(([k, v]) => [k, v.data]);
+  const m = Object.fromEntries(entries) as Record<string, unknown[]>;
+  return {
+    distance: (m.distance as number[]) ?? [],
+    altitude: (m.altitude as number[]) ?? [],
+    latlng: m.latlng as [number, number][] | undefined,
+  };
+}
 
 export const getActivity = (s: Session, id: number) =>
   api<DetailedActivity>(s, `/activities/${id}?include_all_efforts=false`, { revalidate: 86400 });

@@ -1,6 +1,101 @@
 import { StravaError } from "@/lib/strava";
 import type { ZoneTime } from "@/lib/analytics/metrics";
 import { fmtDuration } from "@/lib/format";
+import { GLOSSARY, type GlossaryKey } from "@/lib/glossary";
+
+/**
+ * Top-of-page explainer: one sentence on what the page does (always visible) and an
+ * expandable "how to read it" section with the metric definitions used on the page.
+ */
+export function PageIntro({
+  title,
+  what,
+  how,
+  terms = [],
+  children,
+}: {
+  title: string;
+  what: React.ReactNode;
+  how?: React.ReactNode[];
+  terms?: GlossaryKey[];
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="page-head">
+      <div style={{ flex: 1, minWidth: 260 }}>
+        <h1>{title}</h1>
+        <p className="sub" style={{ maxWidth: 760 }}>{what}</p>
+        {(how?.length || terms.length) ? (
+          <details className="explainer">
+            <summary>How to read this page</summary>
+            <div className="explainer-body">
+              {how && how.length > 0 && (
+                <ul>
+                  {how.map((h, i) => (
+                    <li key={i}>{h}</li>
+                  ))}
+                </ul>
+              )}
+              {terms.length > 0 && (
+                <dl>
+                  {terms.map((t) => (
+                    <div key={t}>
+                      <dt>{TERM_LABEL[t]}</dt>
+                      <dd>{definition(t)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </div>
+          </details>
+        ) : null}
+      </div>
+      {children && <div className="page-actions">{children}</div>}
+    </div>
+  );
+}
+
+/** Glossary entries start with "Name: …"; drop that lead-in since the term is shown as a heading. */
+function definition(t: GlossaryKey): string {
+  const text: string = GLOSSARY[t];
+  const m = text.match(/^[^:.]{1,60}:\s+([\s\S]*)$/);
+  if (!m) return text;
+  return m[1].charAt(0).toUpperCase() + m[1].slice(1);
+}
+
+const TERM_LABEL: Record<GlossaryKey, string> = {
+  modelledPower: "Modelled power",
+  stravaPower: "Strava estimated power",
+  np: "Normalized Power (NP)",
+  vi: "Variability Index (VI)",
+  ftp: "Functional Threshold Power (FTP)",
+  if: "Intensity Factor (IF)",
+  tss: "Training Stress Score (TSS)",
+  hrTss: "hrTSS",
+  wkg: "Watts per kilogram (W/kg)",
+  powerCurve: "Power curve",
+  vam: "VAM (vertical ascent rate)",
+  gradeBand: "Grade bands",
+  pacingCv: "Pacing CV",
+  decoupling: "Pw:HR decoupling",
+  ef: "Efficiency factor (EF)",
+  zones: "Zones",
+  mean: "Mean",
+  median: "Median",
+  std: "Standard deviation (σ)",
+  iqr: "Interquartile range (IQR)",
+  regression: "Regression model",
+  recency: "Recency weighting",
+  r2: "R²",
+  rmse: "RMSE",
+  predBand: "Prediction band",
+  climbRate: "Climbing rate",
+  physicsSim: "Physics simulation",
+  sensitivity: "Sensitivity range",
+  tempSource: "Temperature source",
+  feelsLike: "Feels-like temperature",
+  tempEffect: "Temperature effect",
+};
 
 export function Kpi({ label, value, unit, foot }: { label: string; value: string; unit?: string; foot?: string }) {
   return (

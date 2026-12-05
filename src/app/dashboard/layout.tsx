@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
+import { Nav } from "@/components/nav";
 
 export default async function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   const session = await getSession();
@@ -13,10 +14,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
           <Link href="/dashboard" className="brand">
             <span className="brand-dot" /> Criterium Lab
           </Link>
-          <nav className="nav">
-            <Link href="/dashboard">Rides</Link>
-            <Link href="/dashboard/settings">Rider model</Link>
-          </nav>
+          <span style={{ flex: 1 }} />
           <div className="user">
             {session.profile && session.profile.startsWith("http") && (
               // eslint-disable-next-line @next/next/no-img-element
@@ -26,6 +24,11 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
             <form action="/api/auth/logout" method="post">
               <button className="btn btn-ghost" type="submit">Sign out</button>
             </form>
+          </div>
+        </div>
+        <div className="tabbar">
+          <div className="container">
+            <Nav />
           </div>
         </div>
       </header>
