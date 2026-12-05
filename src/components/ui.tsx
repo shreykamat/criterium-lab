@@ -95,6 +95,20 @@ const TERM_LABEL: Record<GlossaryKey, string> = {
   tempSource: "Temperature source",
   feelsLike: "Feels-like temperature",
   tempEffect: "Temperature effect",
+  cp: "Critical Power (CP)",
+  wPrime: "W′ (W-prime)",
+  ctl: "Fitness (CTL)",
+  atl: "Fatigue (ATL)",
+  tsb: "Form (TSB)",
+  vo2: "VO₂max estimate",
+  coggan: "Power profile",
+  phenotype: "Rider type",
+  surges: "Surges",
+  finishRatio: "Finishing strength",
+  quality: "Data-quality flags",
+  raceDetect: "Racing vs endurance",
+  climb5: "Best climbing 5 minutes",
+  syncCache: "Ride analysis cache",
 };
 
 export function Kpi({ label, value, unit, foot }: { label: string; value: string; unit?: string; foot?: string }) {

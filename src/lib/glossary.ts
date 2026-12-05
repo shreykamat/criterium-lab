@@ -33,6 +33,20 @@ export const GLOSSARY = {
   tempSource: "Temperature comes from your device if it records one; otherwise from Open-Meteo hourly weather (ERA5 reanalysis, ~25 km grid) at your start location during the ride.",
   feelsLike: "Feels-like (apparent) temperature combines air temperature, humidity and wind. In Goa's humidity it is usually several degrees above air temperature and tracks heat stress better.",
   tempEffect: "Temperature effect: first predicts your HR from speed and climbing (ignoring weather), then checks whether hot days leave you above that prediction. Isolates heat from 'I rode harder that day'.",
+  cp: "Critical Power (CP): the highest power you can sustain without steadily draining your reserves — usually close to FTP. Estimated from your best 3–20 minute efforts.",
+  wPrime: "W′ (W-prime): the fixed amount of energy (kJ) you can spend above CP before you must ease off. Every attack or surge spends some; it refills when you ride below CP. Bigger W′ = more matches to burn in a crit.",
+  ctl: "Fitness (CTL): your average daily training load over roughly the last 6 weeks. Rises slowly with consistent training.",
+  atl: "Fatigue (ATL): your average daily load over roughly the last week. Rises and falls quickly.",
+  tsb: "Form (TSB) = yesterday's fitness − fatigue. Negative while you're building; +5 to +15 is typically fresh for a race.",
+  vo2: "VO₂max: the most oxygen your body can use per minute per kg. Estimated from your best hard 5-minute power per kg (Sitko et al. 2021 equation; ACSM cycling equation shown for comparison). Only all-out efforts give a fair estimate.",
+  coggan: "Power profile: compares your best 5 s, 1 min, 5 min and threshold W/kg with Andy Coggan's reference table (untrained → world class) to show which durations are relatively strong or weak.",
+  phenotype: "Rider type: which of the four durations ranks highest relative to the others — sprinter, puncheur, short climber, or time-trialist/climber. 'All-rounder' if they're level.",
+  surges: "Surges: separate 10-second efforts above 150% of FTP — attacks, accelerations out of corners, closing gaps.",
+  finishRatio: "Finishing strength: average power in the last 10% of the ride ÷ whole-ride average. Below ~90% means fading at the end.",
+  quality: "Data-quality flags mark rides with missing or broken heart-rate, GPS speed spikes or noisy elevation. Flagged rides are left out of the calculations they would distort.",
+  raceDetect: "Racing vs endurance: your manual choice wins; otherwise a ride tagged Race in Strava counts as a race; otherwise rides that were hard (IF ≥ 0.85), surgy (VI ≥ 1.12 or 8+ surges per hour) and under 3 hours are auto-detected as races.",
+  climb5: "Best climbing 5 minutes: the hardest 5 minutes of a ride on a road averaging 3% or steeper. Without a power meter this is the most trustworthy hard effort, because gravity dominates and wind barely matters.",
+  syncCache: "Ride analysis is computed from each ride's full data and kept for up to 6 days (Strava allows at most 7), then refreshed automatically in the background.",
 } as const;
 
 export type GlossaryKey = keyof typeof GLOSSARY;

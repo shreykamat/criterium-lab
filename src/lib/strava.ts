@@ -152,11 +152,17 @@ async function api<T>(
     },
     next: { revalidate: opts.revalidate, tags: [athleteTag(session.athleteId)] },
   });
+  const rl = parseRateLimit(res.headers);
+  if (rl) lastRateLimit = rl;
   if (!res.ok) {
-    throw new StravaError(res.status, `Strava API ${path} → ${res.status}`, parseRateLimit(res.headers));
+    throw new StravaError(res.status, `Strava API ${path} → ${res.status}`, rl);
   }
   return res.json() as Promise<T>;
 }
+
+/** Most recent read-limit usage seen by this server instance (used to pace background sync). */
+let lastRateLimit: RateLimit | undefined;
+export const getLastRateLimit = () => lastRateLimit;
 
 // ---------------------------------------------------------------- Types (subset we use)
 
@@ -343,6 +349,53 @@ export async function getRouteStreams(s: Session, idStr: string): Promise<RouteS
     altitude: (m.altitude as number[]) ?? [],
     latlng: m.latlng as [number, number][] | undefined,
   };
+}
+
+// ---------------------------------------------------------------- Segments
+
+export interface StravaSegment {
+  id: number;
+  name: string;
+  distance: number;
+  average_grade: number;
+  maximum_grade?: number;
+  elevation_high: number;
+  elevation_low: number;
+  climb_category: number;
+  city?: string | null;
+  starred?: boolean;
+  activity_type?: string;
+}
+
+export interface SegmentEffort {
+  id: number;
+  elapsed_time: number;
+  moving_time: number;
+  start_date: string;
+  start_date_local: string;
+  average_watts?: number;
+  device_watts?: boolean;
+  average_heartrate?: number;
+  max_heartrate?: number;
+  average_cadence?: number;
+  pr_rank?: number | null;
+  activity: { id: number };
+}
+
+export const listStarredSegments = (s: Session) =>
+  api<StravaSegment[]>(s, `/segments/starred?per_page=100`, { revalidate: 600 });
+
+export const getSegment = (s: Session, id: number) => api<StravaSegment>(s, `/segments/${id}`, { revalidate: 3600 });
+
+/** Your efforts on a segment between two dates (local time). */
+export function getSegmentEfforts(s: Session, segmentId: number, from: Date, to: Date) {
+  const q = new URLSearchParams({
+    segment_id: String(segmentId),
+    start_date_local: from.toISOString().slice(0, 19) + "Z",
+    end_date_local: to.toISOString().slice(0, 19) + "Z",
+    per_page: "200",
+  });
+  return api<SegmentEffort[]>(s, `/segment_efforts?${q}`, { revalidate: 3600 });
 }
 
 export const getActivity = (s: Session, id: number) =>

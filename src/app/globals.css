@@ -746,3 +746,124 @@ footer {
   align-items: center;
   padding: 4px 0;
 }
+
+/* ---------- grouped nav ---------- */
+.tabbar .container.tabbar-inner {
+  height: auto;
+  flex-direction: column;
+  align-items: stretch;
+}
+.tabbar .nav {
+  flex: none;
+  height: 44px;
+}
+.subnav {
+  display: flex;
+  gap: 6px;
+  padding: 8px 0 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.subnav::-webkit-scrollbar {
+  display: none;
+}
+.subnav a {
+  color: var(--muted);
+  font-size: 0.85rem;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.subnav a:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+.subnav a.active {
+  color: var(--bg);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.sync-banner {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  font-size: 0.88rem;
+}
+.progress {
+  height: 6px;
+  background: var(--panel-2);
+  border-radius: 3px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+.progress > div {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--elev));
+}
+.badge.warn {
+  color: var(--warn);
+  border-color: rgba(245, 165, 36, 0.4);
+}
+.badge.auto {
+  color: var(--violet);
+  border-color: rgba(167, 139, 250, 0.4);
+}
+.insight {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--panel-2);
+}
+.insight h3 {
+  font-size: 0.92rem;
+  margin-bottom: 4px;
+}
+.insight p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.insight.strength {
+  border-left: 3px solid var(--good);
+}
+.insight.weakness {
+  border-left: 3px solid var(--bad);
+}
+.insight.improve {
+  border-left: 3px solid var(--accent);
+}
+.kind-select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 3px 6px;
+  font: inherit;
+  font-size: 0.8rem;
+}
+.seg .seg-link {
+  color: var(--muted);
+  padding: 5px 11px;
+  font-size: 0.82rem;
+  display: inline-block;
+}
+.seg .seg-link + .seg-link {
+  border-left: 1px solid var(--border);
+}
+.seg .seg-link.on {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.seg .seg-link:hover {
+  text-decoration: none;
+  color: var(--text);
+}

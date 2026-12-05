@@ -4,6 +4,12 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { RideRecord } from "@/lib/analytics/rides";
 import { fmt, fmtDate, fmtDuration } from "@/lib/format";
+import { QUALITY_HELP, QUALITY_LABEL, type QualityFlag } from "@/lib/analytics/derived";
+
+export interface RideExtras {
+  kind?: "race" | "endurance";
+  flags?: QualityFlag[];
+}
 
 type Filter = "all" | "outdoor" | "race" | "indoor";
 type SortKey = "date" | "distanceKm" | "gain" | "movingSec" | "speedKph" | "watts" | "hr";
@@ -17,7 +23,7 @@ const COLS: { key: SortKey; label: string }[] = [
   { key: "hr", label: "HR" },
 ];
 
-export function RidesTable({ rides, limit }: { rides: RideRecord[]; limit?: number }) {
+export function RidesTable({ rides, limit, extras = {} }: { rides: RideRecord[]; limit?: number; extras?: Record<number, RideExtras> }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "date", dir: -1 });
@@ -27,7 +33,7 @@ export function RidesTable({ rides, limit }: { rides: RideRecord[]; limit?: numb
     const out = rides.filter((r) => {
       if (filter === "outdoor" && r.trainer) return false;
       if (filter === "indoor" && !r.trainer) return false;
-      if (filter === "race" && !r.race) return false;
+      if (filter === "race" && (extras[r.id]?.kind ?? (r.race ? "race" : "endurance")) !== "race") return false;
       return !needle || r.name.toLowerCase().includes(needle);
     });
     out.sort((a, b) => {
@@ -36,7 +42,7 @@ export function RidesTable({ rides, limit }: { rides: RideRecord[]; limit?: numb
       return (av < bv ? -1 : av > bv ? 1 : 0) * sort.dir;
     });
     return limit ? out.slice(0, limit) : out;
-  }, [rides, filter, q, sort, limit]);
+  }, [rides, filter, q, sort, limit, extras]);
 
   const head = (key: SortKey, label: string, num = true) => (
     <th
@@ -85,7 +91,12 @@ export function RidesTable({ rides, limit }: { rides: RideRecord[]; limit?: numb
                 <td className="muted">{fmtDate(r.local)}</td>
                 <td>
                   <Link href={`/dashboard/activity/${r.id}`}>{r.name}</Link>
-                  {r.race && <span className="badge race" style={{ marginLeft: 6 }}>race</span>}
+                  {(extras[r.id]?.kind ?? (r.race ? "race" : null)) === "race" && <span className="badge race" style={{ marginLeft: 6 }}>race</span>}
+                  {extras[r.id]?.flags?.map((f) => (
+                    <span key={f} className="badge warn" style={{ marginLeft: 6 }} title={QUALITY_HELP[f]}>
+                      {QUALITY_LABEL[f]}
+                    </span>
+                  ))}
                   {r.trainer && <span className="badge" style={{ marginLeft: 6 }}>indoor</span>}
                 </td>
                 <td className="num">{fmt(r.distanceKm, 1)} km</td>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getSession } from "@/lib/session";
-import { loadHistory } from "@/lib/history";
+import { loadPerformance } from "@/lib/performance-data";
+import { SyncBanner } from "@/components/sync-status";
 import { fmt } from "@/lib/format";
 import { groupBy, periodLabel, periodRange } from "@/lib/analytics/stats";
 import type { RideRecord } from "@/lib/analytics/rides";
@@ -26,6 +27,9 @@ function weekly(rides: RideRecord[], now: Date) {
 }
 
 const EXPLORE = [
+  { href: "/dashboard/profile", title: "Rider profile", text: "Your strengths, weaknesses and rider type from your best efforts — and what to train next." },
+  { href: "/dashboard/racing", title: "Racing", text: "Races judged on race metrics: intensity, surges, finishing strength." },
+  { href: "/dashboard/fitness", title: "Fitness & form", text: "Training load, fatigue and whether you're fresh for race day." },
   { href: "/dashboard/stats", title: "Stats", text: "Mean, median and spread of distance, speed, HR and power by week, month or year." },
   { href: "/dashboard/predict", title: "Predictor", text: "Predict speed and finishing time from target HR or power, with an uncertainty band." },
   { href: "/dashboard/routes", title: "Routes", text: "Pick a saved Strava route and get expected time, speed and climb-by-climb splits." },
@@ -36,7 +40,7 @@ export default async function DashboardPage() {
   const session = (await getSession())!;
   let ctx;
   try {
-    ctx = await loadHistory(session);
+    ctx = await loadPerformance(session);
   } catch (e) {
     return <StravaErrorPanel error={e} />;
   }
@@ -63,6 +67,7 @@ export default async function DashboardPage() {
       </PageIntro>
 
       <InstallCard dismissible />
+      <SyncBanner status={ctx.status} compact />
 
       <div className="kpis">
         <Kpi label="FTP" value={String(model.ftp)} unit="W" foot={`${(model.ftp / model.riderMass).toFixed(2)} W/kg`} />

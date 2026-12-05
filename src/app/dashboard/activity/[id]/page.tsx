@@ -6,6 +6,10 @@ import { getPrefs, resolveModel } from "@/lib/prefs";
 import { analyzeActivity } from "@/lib/analytics/analyze";
 import { fmt, fmtDate, fmtDuration, fmtCurveLabel } from "@/lib/format";
 import { Kpi, PageIntro, Panel, StravaErrorPanel, ZoneBars } from "@/components/ui";
+import { KindSelect } from "@/components/kind-select";
+import { getKindOverrides } from "@/lib/kinds";
+import { deriveRide, QUALITY_HELP, QUALITY_LABEL } from "@/lib/analytics/derived";
+import { physics } from "@/lib/performance-data";
 import { GradeBandChart, PowerCurveChart, RideProfileChart, SplitsChart } from "@/components/charts";
 
 export default async function ActivityPage({ params }: PageProps<"/dashboard/activity/[id]">) {
@@ -52,6 +56,27 @@ export default async function ActivityPage({ params }: PageProps<"/dashboard/act
     </>
   );
 
+  const overrides = await getKindOverrides();
+  const quality = deriveRide(streams, physics(model), {
+    id: activity.id,
+    date: activity.start_date,
+    local: activity.start_date_local,
+    trainer: activity.trainer || activity.sport_type === "VirtualRide",
+  }).quality.filter((f) => f !== "short");
+  const kindBar = (
+    <div className="controls" style={{ marginBottom: 12, alignItems: "center" }}>
+      <span className="muted" style={{ fontSize: "0.85rem" }}>
+        Ride type{activity.workout_type === 11 ? " (tagged Race in Strava)" : ""}:
+      </span>
+      <KindSelect id={activity.id} value={overrides[activity.id] ?? "auto"} />
+      {quality.map((f) => (
+        <span key={f} className="badge warn" title={QUALITY_HELP[f]}>
+          {QUALITY_LABEL[f]}
+        </span>
+      ))}
+    </div>
+  );
+
   if (!a) {
     return (
       <>
@@ -71,6 +96,12 @@ export default async function ActivityPage({ params }: PageProps<"/dashboard/act
     <>
       {header}
 
+      {kindBar}
+      {quality.length > 0 && (
+        <div className="callout" style={{ marginBottom: 16 }}>
+          <strong>Data check:</strong> {quality.map((f) => QUALITY_HELP[f]).join(" ")}
+        </div>
+      )}
       {a.powerSource === "modelled" && (
         <div className="callout" style={{ marginBottom: 16 }}>
           <span className="badge modelled">modelled power</span>&nbsp; No power meter on this ride — power is computed from speed,

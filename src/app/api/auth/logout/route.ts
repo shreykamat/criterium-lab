@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { revalidateTag } from "next/cache";
 import { SESSION_COOKIE, getSession } from "@/lib/session";
 import { athleteTag, revokeToken } from "@/lib/strava";
+import { purgeAthlete } from "@/lib/cache";
 
 /**
  * POST /api/auth/logout            → sign out (keep Strava authorization)
@@ -13,7 +14,10 @@ export async function POST(request: NextRequest) {
 
   if (session) {
     revalidateTag(athleteTag(session.athleteId), { expire: 0 });
-    if (revoke) await revokeToken(session.refreshToken);
+    if (revoke) {
+      await revokeToken(session.refreshToken);
+      await purgeAthlete(session.athleteId).catch((e) => console.error("purge failed", e));
+    }
   }
 
   const res = NextResponse.redirect(new URL(revoke ? "/?disconnected=1" : "/", request.url), 303);

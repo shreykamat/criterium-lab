@@ -28,6 +28,14 @@ export function speedForPower(P: number, gradePct: number, m: RiderModel): numbe
   return (lo + hi) / 2;
 }
 
+/** Steady-state crank power needed to hold speed v (m/s) on a grade (inverse of speedForPower). */
+export function powerForSpeed(v: number, gradePct: number, m: RiderModel): number {
+  const mass = m.riderMass + m.equipmentMass;
+  const th = Math.atan(gradePct / 100);
+  const wheel = mass * G * v * (Math.sin(th) + m.crr * Math.cos(th)) + 0.5 * m.rho * m.cda * v ** 3;
+  return Math.max(0, wheel / m.eta);
+}
+
 export interface PacingPlan {
   /** Target power on climbs and flats, W */
   power: number;

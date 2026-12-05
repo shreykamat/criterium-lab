@@ -28,7 +28,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
           </div>
         </div>
         <div className="tabbar">
-          <div className="container">
+          <div className="container tabbar-inner">
             <Nav />
           </div>
         </div>

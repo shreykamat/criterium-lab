@@ -13,7 +13,24 @@ Any athlete signs in with Strava and gets these pages (every page opens with a p
 | **Predictor** | Speed & finishing time from target HR or power, distance and climbing. Recency-weighted regression on your own rides with ±1σ / ±2σ prediction bands, R², RMSE, predicted-vs-actual |
 | **Routes** | Pick a saved Strava route → physics simulation at a chosen power (presets from FTP), climb splits, checkpoints, sensitivity range, and a cross-check against your history models |
 | **Heat** | Temperature / feels-like vs HR, speed and efficiency; heat effect adjusted for speed and terrain, with 95% CI. Uses device temperature or Open-Meteo hourly reanalysis |
+| **Racing** | Races (Strava tag, auto-detected, or set by you): IF, VI, surges/hour, finishing strength, time above FTP, race vs endurance power curve |
+| **Endurance** | Efficiency factor trend, Pw:HR drift, Zone 2 share, weekly volume |
+| **Performance → Profile** | Coggan power profile, rider type, rule-based strengths / weaknesses / what to train, climbing vs flat |
+| **Performance → Power** | Best-power curves by year and last 90 days, year-on-year table (best, mean ± σ, median), monthly trend, CP / W′ |
+| **Performance → VO₂max** | Estimates from hard 5-min efforts (Sitko 2021; ACSM for comparison), trend, monthly mean ± σ |
+| **Performance → Fitness** | CTL / ATL / TSB (fitness, fatigue, form) from power TSS, hrTSS fallback |
+| **Plan → Segments** | Starred segments: every attempt, trend, estimated power, VAM |
 | **Rider model** | Weight, FTP, CdA, Crr, etc. (cookie); Strava weight/FTP used when not set |
+
+## Ride analysis cache (Phase 2)
+
+The Racing, Endurance and Performance pages need each ride's full data. Fetching ~200 rides on every page view would blow through Strava's rate limits, so the app keeps a compact per-ride summary (power/HR curves, histograms, surges, quality flags — ~1–2 KB each) in **Upstash Redis** for **6 days** (Strava's policy allows at most 7), and refills it in the background:
+
+- Each page view schedules a sync (Next.js `after`) of up to 30 missing rides, pausing when Strava's app-wide read usage passes 70 / 15 min or 800 / day. Pages show progress and auto-refresh; "Sync now" runs a batch on demand.
+- Changing weight / CdA / Crr re-analyses rides (modelled power depends on them); changing FTP does not.
+- Disconnecting deletes the athlete's cached entries.
+
+**Setup (once):** Vercel → your project → **Storage** → **Create** → **Upstash for Redis** (free plan: 500K commands/month, 250 MB) → connect it to the project. Vercel adds the `KV_REST_API_URL` / `KV_REST_API_TOKEN` env vars (`UPSTASH_REDIS_REST_URL` / `_TOKEN` also work). Redeploy. Without it the app still works; those pages show a setup notice.
 
 ## Install on a phone (for you and friends)
 
@@ -99,7 +116,9 @@ Virtual power assumes still air and no drafting, so it is most trustworthy on st
 
 ## Roadmap ideas
 
-Phase 2 (planned): a 7-day rolling stream cache (Upstash Redis, auto-expiring) synced in the background within rate limits, enabling power trends by year, VO₂max estimates, rider profile (racing vs endurance pages), CP/W′ model, fitness/fatigue/form, segment attempt comparison and data-quality flags.
+- Strava webhooks to analyse new rides the moment they're uploaded.
+- Per-ride FTP history (TSS currently uses today's FTP for all rides).
+- Virtual-elevation (Chung) CdA/Crr calibration from a solo ride.
 
 ## License
 

@@ -12,6 +12,7 @@ const MAX = 30;
 export function labelFor(path: string): string {
   if (path.startsWith("/dashboard/activity/")) return "Ride";
   if (/^\/dashboard\/routes\/[^/]+/.test(path)) return "Route";
+  if (/^\/dashboard\/segments\/[^/]+/.test(path)) return "Segment";
   const tab = NAV.find((n) => n.href === path);
   return tab ? tab.label : "Back";
 }
@@ -20,6 +21,7 @@ export function labelFor(path: string): string {
 function parentOf(path: string): string | null {
   if (path.startsWith("/dashboard/activity/")) return "/dashboard/rides";
   if (/^\/dashboard\/routes\/[^/]+/.test(path)) return "/dashboard/routes";
+  if (/^\/dashboard\/segments\/[^/]+/.test(path)) return "/dashboard/segments";
   return null;
 }
 
