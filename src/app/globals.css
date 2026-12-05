@@ -654,3 +654,81 @@ th.sortable:hover {
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+/* ---------- installed-app (PWA) polish ---------- */
+.topbar {
+  padding-top: env(safe-area-inset-top);
+}
+.container {
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
+}
+footer {
+  padding-bottom: calc(18px + env(safe-area-inset-bottom));
+}
+@media (display-mode: standalone) {
+  body {
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+@media (max-width: 600px) {
+  /* 16px inputs stop iOS Safari zooming on focus */
+  .ctl input,
+  .ctl select,
+  .field input {
+    font-size: 16px;
+  }
+  main {
+    padding-top: 18px;
+  }
+  h1 {
+    font-size: 1.35rem;
+  }
+  .panel {
+    padding: 14px;
+  }
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kpi-value {
+    font-size: 1.2rem;
+  }
+  .big-number {
+    font-size: 1.8rem;
+  }
+}
+
+.install-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  font-size: 0.88rem;
+  position: relative;
+}
+.install-card img {
+  border-radius: 10px;
+  flex: none;
+}
+.install-card p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  max-width: none;
+}
+.install-close {
+  background: none;
+  border: 0;
+  color: var(--faint);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 4px 6px;
+  align-self: flex-start;
+}

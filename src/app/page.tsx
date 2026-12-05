@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
+import { InstallCard } from "@/components/pwa";
 
 const ERRORS: Record<string, string> = {
   access_denied: "You cancelled the Strava authorization.",
@@ -57,7 +58,10 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               Connect with Strava
             </Link>
           </div>
-          <div className="feature-list">
+          <div style={{ marginTop: 24, maxWidth: 560 }}>
+            <InstallCard />
+          </div>
+          <div className="feature-list" style={{ marginTop: 16 }}>
             {FEATURES.map(([t, d]) => (
               <div key={t} className="panel">
                 <h3>{t}</h3>

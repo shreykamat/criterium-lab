@@ -15,6 +15,20 @@ Any athlete signs in with Strava and gets these pages (every page opens with a p
 | **Heat** | Temperature / feels-like vs HR, speed and efficiency; heat effect adjusted for speed and terrain, with 95% CI. Uses device temperature or Open-Meteo hourly reanalysis |
 | **Rider model** | Weight, FTP, CdA, Crr, etc. (cookie); Strava weight/FTP used when not set |
 
+## Install on a phone (for you and friends)
+
+Criterium Lab is an installable web app (PWA): no app store needed, and every `git push` updates everyone's installed copy.
+
+1. Send friends your Vercel URL (e.g. `https://criterium-lab.vercel.app`).
+2. **iPhone / iPad:** open it in **Safari** → Share → **Add to Home Screen**.
+   **Android:** open it in **Chrome** → tap **Install** on the banner (or ⋮ → *Install app*).
+3. Open the app from the home screen, tap **Connect with Strava**, approve.
+4. On the **Rider model** tab, set weight and FTP if Strava doesn't have them.
+
+Before inviting anyone: raise the Strava app's athlete capacity from 1 to 10 at strava.com/settings/api (self-serve; more than 10 needs Strava review).
+
+The service worker caches only the app shell (build assets, icons, offline page). Ride data is never cached on the phone.
+
 ## Stack
 
 Next.js 16 (App Router, Turbopack) · TypeScript · Recharts · iron-session (encrypted cookie) · Vitest. No database: the session lives in an encrypted httpOnly cookie, and Strava responses are cached in Next's data cache, tagged per athlete.

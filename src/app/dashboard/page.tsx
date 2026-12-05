@@ -7,6 +7,7 @@ import type { RideRecord } from "@/lib/analytics/rides";
 import { Kpi, PageIntro, Panel, StravaErrorPanel } from "@/components/ui";
 import { WeeklyVolumeChart } from "@/components/charts";
 import { RidesTable } from "@/components/rides-table";
+import { InstallCard } from "@/components/pwa";
 
 const WEEKS = 12;
 
@@ -60,6 +61,8 @@ export default async function DashboardPage() {
           <span className="faint">({model.sources.ftp === "you" ? "custom" : model.sources.ftp})</span>
         </Link>
       </PageIntro>
+
+      <InstallCard dismissible />
 
       <div className="kpis">
         <Kpi label="FTP" value={String(model.ftp)} unit="W" foot={`${(model.ftp / model.riderMass).toFixed(2)} W/kg`} />
