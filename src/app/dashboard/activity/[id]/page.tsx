@@ -32,7 +32,7 @@ export default async function ActivityPage({ params }: PageProps<"/dashboard/act
   const header = (
     <>
       <div className="sub" style={{ marginBottom: 6 }}>
-        <Link href="/dashboard/rides">← Rides</Link> · {fmtDate(activity.start_date_local)}
+        {fmtDate(activity.start_date_local)}
         {activity.device_name ? ` · ${activity.device_name}` : ""}
       </div>
       <PageIntro

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { Nav } from "@/components/nav";
+import { BackLink } from "@/components/back-link";
 
 export default async function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   const session = await getSession();
@@ -33,7 +34,10 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
         </div>
       </header>
       <main>
-        <div className="container">{children}</div>
+        <div className="container">
+          <BackLink />
+          {children}
+        </div>
       </main>
     </>
   );

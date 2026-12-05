@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { getRoute, getRouteStreams } from "@/lib/strava";
@@ -39,9 +38,6 @@ export default async function RoutePage({ params }: PageProps<"/dashboard/routes
 
   return (
     <>
-      <div className="sub" style={{ marginBottom: 6 }}>
-        <Link href="/dashboard/routes">← Routes</Link>
-      </div>
       <PageIntro
         title={route.name}
         what="Predicted time, speed and climb splits for this route at the power you choose, plus a cross-check against your ride history."

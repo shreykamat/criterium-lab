@@ -732,3 +732,17 @@ footer {
   padding: 4px 6px;
   align-self: flex-start;
 }
+
+/* ---------- back link ---------- */
+.back-link,
+.back-link-spacer {
+  min-height: 22px;
+  margin: -8px 0 10px;
+  font-size: 0.9rem;
+}
+.back-link a {
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 0;
+}
