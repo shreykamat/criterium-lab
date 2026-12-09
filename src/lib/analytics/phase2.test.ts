@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { deriveRide, modelHash, powerOk } from "./derived";
-import { bestCurve, classify, cogganScore, COGGAN, fitCp, fitnessSeries, insights, powerProfile, surgeCount, tssOf, vo2Points, vo2Sitko } from "./performance";
+import { bestCurve, classify, estimateFtp, thresholdCurve, cogganScore, COGGAN, fitCp, fitnessSeries, insights, powerProfile, surgeCount, tssOf, vo2Points, vo2Sitko } from "./performance";
 import { DEFAULT_MODEL, type RiderModel } from "./types";
 import type { RideRecord } from "./rides";
 
@@ -65,6 +65,26 @@ describe("deriveRide", () => {
   it("model hash changes only with physics inputs", () => {
     expect(modelHash(model)).toBe(modelHash({ ...model, ftp: 250 }));
     expect(modelHash(model)).not.toBe(modelHash({ ...model, cda: 0.3 }));
+  });
+});
+
+describe("threshold estimates ignore flat modelled efforts", () => {
+  it("uses only climbing windows for modelled rides", () => {
+    const climb = deriveRide(streams(), model, meta);
+    expect(climb.climbCurve[300]).toBe(climb.climb300);
+    expect(climb.climbCurve[1200]).toBeGreaterThan(0); // 6 km at 6% lasts > 20 min
+    // a fast flat "bunch" ride: 11 m/s on 0% — modelled power is high but must not count
+    const flat: Record<string, number[]> = { time: [], distance: [], altitude: [], velocity_smooth: [], grade_smooth: [], heartrate: [] };
+    for (let t = 0, d = 0; t < 3600; t++, d += 11) {
+      flat.time.push(t); flat.distance.push(d); flat.altitude.push(10); flat.velocity_smooth.push(11); flat.grade_smooth.push(0); flat.heartrate.push(165);
+    }
+    const bunch = deriveRide(flat, model, { ...meta, id: 2 });
+    expect(bunch.curve[1200]!).toBeGreaterThan(280);
+    expect(Object.keys(bunch.climbCurve)).toHaveLength(0);
+    const tc = thresholdCurve([climb, bunch]);
+    expect(tc[1200]).toBe(climb.climbCurve[1200]);
+    expect(estimateFtp([bunch])).toBeNull();
+    expect(estimateFtp([climb, bunch])!.watts).toBeLessThan(bunch.curve[1200]!);
   });
 });
 

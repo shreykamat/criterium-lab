@@ -5,7 +5,8 @@ import { hrOk, powerOk } from "@/lib/analytics/derived";
 import {
   bestCurve,
   decoupling,
-  fitCp,
+  estimateFtp,
+  thresholdCurve,
   insights,
   medianOf,
   phenotype,
@@ -38,10 +39,14 @@ export default async function ProfilePage({ searchParams }: PageProps<"/dashboar
   const inWin = [...ctx.derived.values()].filter((d) => now - new Date(d.date).getTime() < win.days * 86400e3);
   const pw = inWin.filter(powerOk);
   const curve = bestCurve(pw);
-  const cp = fitCp(curve);
-  const ftpEst = cp?.cp ?? (curve[1200] ? curve[1200] * 0.95 : null);
   const modelledShare = pw.length ? pw.filter((d) => d.source === "modelled").length / pw.length : 0;
-  const dims = powerProfile(curve, ftpEst, mass, modelledShare);
+  const est = estimateFtp(pw);
+  const ftpEst = est?.watts ?? ftp;
+  const ftpSource = est ? (est.method === "cp" ? "critical power from climbs" : "95% of best 20-min climb") : "your FTP setting";
+  // Without a power meter, use climbing efforts for 5 min too (flat/bunch efforts read high).
+  const tc = thresholdCurve(pw);
+  const profileCurve = modelledShare > 0.5 ? { ...curve, 300: tc[300] ?? curve[300] } : curve;
+  const dims = powerProfile(profileCurve, ftpEst, mass, modelledShare);
   const type = phenotype(dims);
 
   const kindOf = (id: number) => ctx.kinds.get(id)?.kind ?? "endurance";
@@ -75,6 +80,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/dashboar
           "The power profile places your best 5 s, 1 min, 5 min and threshold W/kg on Coggan's reference scale. The bars show where each sits from untrained (left) to world class (right).",
           "Your rider type comes from which duration ranks highest relative to the others — it's about your shape, not your absolute level.",
           "Strengths, weaknesses and suggestions are generated from these numbers with simple rules; treat them as a starting point, not a coach.",
+          "Without a power meter, threshold and 5-minute power come only from climbs (3%+ roads), because on flats and in groups drafting and wind make speed-based power read far too high. If you've had no hard climbs in the window, your FTP setting is used.",
           "Without a power meter, the 5-second sprint value is unreliable (GPS speed reacts too slowly to real sprints) and is left out of the comparison; the 1-minute value is approximate and probably reads low for the same reason.",
           "Choose the window at the top right: 90 days reflects current form; 365 days your season.",
         ]}
@@ -95,7 +101,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/dashboar
           <div className="big-number" style={{ fontSize: "1.7rem" }}>{type.name}</div>
           <p className="muted" style={{ marginTop: 6 }}>{type.why}</p>
           <div className="kpis" style={{ marginTop: 14, marginBottom: 0 }}>
-            <Kpi label="Threshold est." value={fmt(ftpEst)} unit="W" foot={ftpEst ? `${(ftpEst / mass).toFixed(2)} W/kg` : undefined} />
+            <Kpi label="Threshold est." value={fmt(ftpEst)} unit="W" foot={`${(ftpEst / mass).toFixed(2)} W/kg · ${ftpSource}${est ? ` · setting ${ftp} W` : ""}`} />
             <Kpi label="VO₂max est." value={fmt(vo2Best, 1)} unit="ml/kg/min" />
             <Kpi label="Rides" value={`${pw.length}`} foot={`${races.length} races · ${endurance.length} endurance`} />
           </div>

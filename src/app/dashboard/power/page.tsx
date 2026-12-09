@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getSession } from "@/lib/session";
 import { loadPerformance } from "@/lib/performance-data";
 import { powerOk, type RideDerived } from "@/lib/analytics/derived";
-import { bestCurve, cpPower, fitCp } from "@/lib/analytics/performance";
+import { bestCurve, cpPower, estimateFtp, fitCp, thresholdCurve } from "@/lib/analytics/performance";
 import { groupBy, periodLabel, periodRange, summarize } from "@/lib/analytics/stats";
 import { fmt, fmtCurveLabel } from "@/lib/format";
 import { Kpi, PageIntro, Panel, StravaErrorPanel } from "@/components/ui";
@@ -47,10 +47,11 @@ export default async function PowerPage({ searchParams }: PageProps<"/dashboard/
     values: Object.fromEntries(Object.entries(s.values).map(([k, v]) => [k, (v as number) / mass])),
   }));
 
-  const cpNow = fitCp(bestCurve(r90));
-  const cpPrev = fitCp(bestCurve(p90));
-  const best20 = bestCurve(r90)[1200];
-  const eftp = cpNow ? cpNow.cp : best20 ? best20 * 0.95 : null;
+  // CP / FTP only from threshold-safe efforts (all efforts with a power meter, climbs only without).
+  const cpNow = fitCp(thresholdCurve(r90));
+  const cpPrev = fitCp(thresholdCurve(p90));
+  const est = estimateFtp(r90);
+  const eftp = est?.watts ?? null;
 
   const yearStats = (rs: RideDerived[], s: number) => summarize(rs.map((r) => r.curve[s] ?? null));
   const pct = (a: number | null | undefined, b: number | null | undefined) => (a && b ? ((a - b) / b) * 100 : null);
@@ -80,14 +81,14 @@ export default async function PowerPage({ searchParams }: PageProps<"/dashboard/
           "The curve chart overlays your best power for each duration in each period. A higher line = stronger at that duration.",
           "The table gives, for each year, your single best plus the mean, median and spread of each ride's best — the best shows your peak, the median shows your typical hard ride.",
           "The monthly chart tracks one duration over time; pick 1 min, 5 min or 20 min.",
-          "Without a power meter all power is modelled from speed and gradient, so short efforts (≤ 30 s) and flat-road numbers are rough; climbs are the trustworthy part.",
+          "Without a power meter all power is modelled from speed and gradient. The curves show every effort, so group rides and races (where you draft) read high. FTP, critical power and W′ therefore use only climbing efforts, where gravity dominates and drafting barely matters.",
         ]}
         terms={["powerCurve", "wkg", "cp", "wPrime", "median", "std", "modelledPower", "quality", "syncCache"]}
       />
       <SyncBanner status={ctx.status} />
 
       <div className="kpis">
-        <Kpi label="Estimated FTP" value={fmt(eftp)} unit="W" foot={eftp ? `${(eftp / mass).toFixed(2)} W/kg · ${cpNow ? "CP, last 90 days" : "95% of best 20 min"}` : "needs hard efforts"} />
+        <Kpi label="Estimated FTP" value={fmt(eftp)} unit="W" foot={eftp ? `${(eftp / mass).toFixed(2)} W/kg · ${est?.method === "cp" ? "CP" : "95% of best 20 min"}${modelledShare > 0.5 ? " on climbs" : ""} · setting ${ctx.physics.ftp} W` : `no hard climbs in 90 days · setting ${ctx.physics.ftp} W`} />
         <Kpi label="Critical power" value={fmt(cpNow?.cp)} unit="W" foot={cpPrev && cpNow ? `${pct(cpNow.cp, cpPrev.cp)! >= 0 ? "+" : ""}${pct(cpNow.cp, cpPrev.cp)!.toFixed(1)}% vs previous 90 days` : "last 90 days"} />
         <Kpi label="W′" value={cpNow ? (cpNow.wPrime / 1000).toFixed(1) : "—"} unit="kJ" foot={cpPrev && cpNow ? `previous 90 days ${(cpPrev.wPrime / 1000).toFixed(1)} kJ` : undefined} />
         <Kpi label="Best 5 min (90 d)" value={fmt(bestCurve(r90)[300])} unit="W" foot={bestCurve(r90)[300] ? `${(bestCurve(r90)[300]! / mass).toFixed(2)} W/kg` : undefined} />
@@ -163,7 +164,7 @@ export default async function PowerPage({ searchParams }: PageProps<"/dashboard/
           <MonthlyTrendChart data={monthly} unit="W" />
         </Panel>
 
-        <Panel title="Critical power model" note="last 90 days · best 3–20 min efforts">
+        <Panel title="Critical power model" note={`last 90 days · best 3–20 min efforts${modelledShare > 0.5 ? " on climbs" : ""}`}>
           {cpNow ? (
             <>
               <CpChart points={cpNow.points} model={cpModel} />
@@ -174,7 +175,9 @@ export default async function PowerPage({ searchParams }: PageProps<"/dashboard/
               </p>
             </>
           ) : (
-            <p className="muted">Needs at least three hard efforts between 3 and 20 minutes in the last 90 days.</p>
+            <p className="muted">
+              Needs at least three hard efforts between 3 and 20 minutes in the last 90 days{modelledShare > 0.5 ? " on climbs of 3% or steeper (without a power meter, flat and group efforts aren't trustworthy for this)" : ""}.
+            </p>
           )}
         </Panel>
       </div>

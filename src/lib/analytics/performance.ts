@@ -106,6 +106,37 @@ export function bestCurve(rides: RideDerived[]): Curve {
   return out;
 }
 
+/**
+ * Best efforts suitable for threshold / CP / VO₂max estimates. Power-meter rides count in full.
+ * Modelled rides count only their CLIMBING efforts: on flats and in bunches, drafting and wind
+ * make speed-based power read far too high (a crit at 36 km/h "needs" ~280 W solo, but riders
+ * sitting in the bunch do it on much less).
+ */
+export function thresholdCurve(rides: RideDerived[]): Curve {
+  const out: Curve = {};
+  for (const d of rides) {
+    if (!powerOk(d)) continue;
+    const src = d.source === "measured" ? d.curve : d.climbCurve ?? {};
+    for (const [k, v] of Object.entries(src)) {
+      const s = Number(k);
+      if (v != null && v > (out[s] ?? 0)) out[s] = v;
+    }
+  }
+  return out;
+}
+
+/**
+ * FTP estimate: CP from threshold-safe efforts, else 95% of the best threshold-safe 20 min.
+ * Returns null when there are no qualifying efforts (callers then fall back to your FTP setting).
+ */
+export function estimateFtp(rides: RideDerived[]): { watts: number; method: "cp" | "20min"; cp: CpFit | null } | null {
+  const curve = thresholdCurve(rides);
+  const cp = fitCp(curve);
+  if (cp) return { watts: cp.cp, method: "cp", cp };
+  if (curve[1200]) return { watts: curve[1200] * 0.95, method: "20min", cp: null };
+  return null;
+}
+
 /** Per-duration statistics of each ride's best effort (only rides at least that long). */
 export function curveStats(rides: RideDerived[]): Partial<Record<number, Summary>> {
   const out: Partial<Record<number, Summary>> = {};

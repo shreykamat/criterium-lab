@@ -12,9 +12,10 @@ import type { PowerSource, RiderModel } from "./types";
  * FTP-dependent numbers (IF, TSS, zones, surge counts) are NOT stored; they're recomputed
  * from these fields so changing FTP doesn't require a resync.
  */
-export const DERIVED_VERSION = 1;
+export const DERIVED_VERSION = 2;
 
 export const CURVE_SECS = [5, 15, 30, 60, 120, 180, 300, 480, 600, 720, 1200, 1800, 2400, 3600] as const;
+export const CLIMB_SECS = [180, 300, 480, 600, 720, 1200, 1800] as const;
 export const POWER_BIN_W = 10;
 export const POWER_BINS = 100; // 0–990+ W
 export const HR_BIN_MIN = 60;
@@ -71,6 +72,11 @@ export interface RideDerived {
   curve: Partial<Record<number, number>>;
   /** best 5-min power where the road averaged ≥ 3% (modelled power is most reliable there) */
   climb300: number | null;
+  /**
+   * Best power over CLIMBING windows only (3–30 min), where the road averaged ≥ 3% (≥ 2% for
+   * 20 min+). Gravity dominates there, so modelled power isn't inflated by drafting or wind.
+   */
+  climbCurve: Partial<Record<number, number>>;
   /** seconds per 10 W bin */
   hist: number[];
   avgHr: number | null;
@@ -158,6 +164,7 @@ export function deriveRide(streams: StreamSet, model: RiderModel, meta: DeriveMe
     np: null,
     curve: {},
     climb300: null,
+    climbCurve: {},
     hist: [],
     avgHr: null,
     maxHr: null,
@@ -223,13 +230,18 @@ export function deriveRide(streams: StreamSet, model: RiderModel, meta: DeriveMe
       const b = bestMean(watts, s);
       if (b != null) base.curve[s] = Math.round(b);
     }
-    // best 5 min on ≥3% average grade
-    if (n >= 300 && !meta.trainer) {
-      const rw = rollingMean(watts, 300);
-      const rg = rollingMean(r.grade, 300);
-      let best = -1;
-      for (let i = 299; i < n; i++) if (rg[i] >= 3 && rw[i] > best) best = rw[i];
-      base.climb300 = best > 0 ? Math.round(best) : null;
+    // best efforts on sustained climbs only
+    if (!meta.trainer) {
+      for (const s of CLIMB_SECS) {
+        if (n < s) break;
+        const minGrade = s >= 1200 ? 2 : 3;
+        const rw = rollingMean(watts, s);
+        const rg = rollingMean(r.grade, s);
+        let best = -1;
+        for (let i = s - 1; i < n; i++) if (rg[i] >= minGrade && rw[i] > best) best = rw[i];
+        if (best > 0) base.climbCurve[s] = Math.round(best);
+      }
+      base.climb300 = base.climbCurve[300] ?? null;
     }
     base.hist = hist(watts, 0, POWER_BIN_W, POWER_BINS);
     base.efforts10 = topNonOverlapping(watts, 10, 30);
